@@ -1,7 +1,7 @@
 module.exports = {
   development: {
-    username: 'postgres',
-    password: null,
+    username: 'servicedesk_user',
+    password: 'password',
     database: 'servicedesk',
     host: '127.0.0.1',
     dialect: 'postgres',

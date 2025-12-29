@@ -43,4 +43,11 @@ export const authAPI = {
   verify: () => api.get('/verify'),
 };
 
+export const userAPI = {
+  getUsers: () => api.get('/users'),
+  createUser: (user: any) => api.post('/users', user),
+  updateUser: (id: number, user: any) => api.put(`/users/${id}`, user),
+  deleteUser: (id: number) => api.delete(`/users/${id}`),
+};
+
 export default api;

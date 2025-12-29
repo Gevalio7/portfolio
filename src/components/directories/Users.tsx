@@ -1,23 +1,30 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { userAPI } from '../../services/api';
 
 interface User {
   id: number;
   name: string;
-  email: string;
   role: string;
   status: string;
+  phone: string;
+  telegramId: string;
+  tickets: number;
+  lastLogin: string;
 }
 
 const columns = {
-  id: { label: 'ID', key: 'id' as keyof User },
-  name: { label: 'Name', key: 'name' as keyof User },
-  email: { label: 'Email', key: 'email' as keyof User },
-  role: { label: 'Role', key: 'role' as keyof User },
-  status: { label: 'Status', key: 'status' as keyof User },
+  name: { label: 'Имя', key: 'name' as keyof User },
+  role: { label: 'Роль', key: 'role' as keyof User },
+  status: { label: 'Статус', key: 'status' as keyof User },
+  phone: { label: 'Телефон', key: 'phone' as keyof User },
+  telegramId: { label: 'Telegram ID', key: 'telegramId' as keyof User },
+  tickets: { label: 'Тикеты', key: 'tickets' as keyof User },
+  lastLogin: { label: 'Последний вход', key: 'lastLogin' as keyof User },
+  actions: { label: 'Действия', key: 'id' as keyof User }, // Using id for actions
 };
 
 const SortableHeader = ({ id, children, onClick }: { id: string; children: React.ReactNode; onClick: () => void }) => {
@@ -43,15 +50,26 @@ const SortableHeader = ({ id, children, onClick }: { id: string; children: React
 };
 
 const Users = () => {
-  const mockUsers: User[] = [
-    { id: 1, name: 'John Doe', email: 'john@example.com', role: 'Admin', status: 'Active' },
-    { id: 2, name: 'Jane Smith', email: 'jane@example.com', role: 'User', status: 'Active' },
-    { id: 3, name: 'Bob Johnson', email: 'bob@example.com', role: 'User', status: 'Inactive' },
-  ];
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const [columnOrder, setColumnOrder] = useState<(keyof typeof columns)[]>(['id', 'name', 'email', 'role', 'status']);
+  const [columnOrder, setColumnOrder] = useState<(keyof typeof columns)[]>(['name', 'role', 'status', 'phone', 'telegramId', 'tickets', 'lastLogin', 'actions']);
   const [sortBy, setSortBy] = useState<keyof User | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const response = await userAPI.getUsers();
+        setUsers(response.data);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUsers();
+  }, []);
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -76,7 +94,7 @@ const Users = () => {
     }
   };
 
-  let sortedUsers = [...mockUsers];
+  let sortedUsers = [...users];
   if (sortBy) {
     sortedUsers.sort((a, b) => {
       const aVal = a[sortBy];
@@ -85,6 +103,10 @@ const Users = () => {
       if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
       return 0;
     });
+  }
+
+  if (loading) {
+    return <div>Loading...</div>;
   }
 
   return (
@@ -131,7 +153,7 @@ const Users = () => {
                 {columnOrder.map((colKey) => {
                   const key = columns[colKey].key;
                   const value = user[key];
-                  if (key === 'status') {
+                  if (colKey === 'status') {
                     return (
                       <td key={colKey} className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
@@ -139,6 +161,14 @@ const Users = () => {
                         }`}>
                           {value}
                         </span>
+                      </td>
+                    );
+                  }
+                  if (colKey === 'actions') {
+                    return (
+                      <td key={colKey} className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button className="text-indigo-600 hover:text-indigo-900 mr-4">Edit</button>
+                        <button className="text-red-600 hover:text-red-900">Delete</button>
                       </td>
                     );
                   }
